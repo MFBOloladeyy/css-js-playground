@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLAYGROUND — Live CSS/JS Editor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111;
+      --border: #222;
+      --accent: #e8ff47;
+      --accent2: #ff4f7b;
+      --text: #f0f0f0;
+      --muted: #555;
+      --tab-h: 42px;
+      --header-h: 54px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      z-index: 10;
+      position: relative;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.7); }
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-run {
+      background: var(--accent);
+      color: #0a0a0a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .btn-run:hover { background: #fff; border-color: #fff; color: #000; }
+
+    /* ── Layout ── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: calc(100vh - var(--header-h));
+    }
+
+    /* ── Editor Panel ── */
+    .editor-panel {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      height: var(--tab-h);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 18px;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      border-right: 1px solid var(--border);
+      transition: color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      color: var(--accent);
+      background: #0f0f0f;
+      position: relative;
+    }
+    .tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .tab-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+    }
+    .tab[data-lang="html"] .tab-dot { background: #ff6b35; }
+    .tab[data-lang="css"] .tab-dot  { background: #4fb8ff; }
+    .tab[data-lang="js"] .tab-dot   { background: var(--accent); }
+
+    .editors-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .editor-pane {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+    }
+    .editor-pane.active { display: flex; }
+
+    textarea {
+      flex: 1;
+      background: var(--surface);
+      color: #c9d1d9;
+      border: none;
+      resize: none;
+      padding: 20px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.75;
+      outline: none;
+      tab-size: 2;
+      caret-color: var(--accent);
+    }
+    textarea::selection { background: #2a2a2a; }
+    textarea::-webkit-scrollbar { width: 6px; }
+    textarea::-webkit-scrollbar-track { background: transparent; }
+    textarea::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+
+    .line-count {
+      position: absolute;
+      top: 20px; left: 0;
+      width: 38px;
+      text-align: right;
+      color: #333;
+      font-size: 0.72rem;
+      line-height: 1.75;
+      padding-right: 8px;
+      pointer-events: none;
+      user-select: none;
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* ── Preview Panel ── */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+
+    .preview-header {
+      height: var(--tab-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid #e0e0e0;
+      background: #fafafa;
+      flex-shrink: 0;
+    }
+
+    .preview-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #999;
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 5px;
+    }
+    .tl {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .tl-r { background: #ff5f56; }
+    .tl-y { background: #ffbd2e; }
+    .tl-g { background: #27c93f; }
+
+    iframe {
+      flex: 1;
+      border: none;
+      width: 100%;
+      background: #fff;
+    }
+
+    /* ── Status bar ── */
+    .statusbar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 24px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 24px;
+      z-index: 100;
+    }
+
+    .status-item {
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      color: #0a0a0a;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 700px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .editor-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    PLAYGROUND
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="btn-clear">Clear</button>
+    <button class="btn" id="btn-reset">Reset</button>
+    <button class="btn btn-run" id="btn-run">▶ Run</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- Editor -->
+  <div class="editor-panel">
+    <div class="tabs">
+      <div class="tab active" data-lang="html">
+        <span class="tab-dot"></span> HTML
+      </div>
+      <div class="tab" data-lang="css">
+        <span class="tab-dot"></span> CSS
+      </div>
+      <div class="tab" data-lang="js">
+        <span class="tab-dot"></span> JS
+      </div>
+    </div>
+    <div class="editors-wrap">
+      <div class="editor-pane active" id="pane-html">
+        <textarea id="ed-html" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div class="editor-pane" id="pane-css">
+        <textarea id="ed-css" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div class="editor-pane" id="pane-js">
+        <textarea id="ed-js" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-panel">
+    <div class="preview-header">
+      <div class="traffic-lights">
+        <div class="tl tl-r"></div>
+        <div class="tl tl-y"></div>
+        <div class="tl tl-g"></div>
+      </div>
+      <div class="preview-label">Live Preview</div>
+      <div style="width:52px"></div>
+    </div>
+    <iframe id="preview" sandbox="allow-scripts"></iframe>
+  </div>
+</div>
+
+<div class="statusbar">
+  <span class="status-item" id="stat-lang">HTML</span>
+  <span class="status-item" id="stat-lines">1 line</span>
+  <span class="status-item" id="stat-chars">0 chars</span>
+  <span class="status-item" style="margin-left:auto">Auto-run: ON</span>
+</div>
+
+<script>
+  // ── Default starter code ──
+  const DEFAULTS = {
+    html: `<div class="card">
+  <h1>Hello, Playground 👋</h1>
+  <p>Edit HTML, CSS, and JS — preview updates live.</p>
+  <button onclick="greet()">Click me</button>
+</div>`,
+    css: `* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a0a;
+  font-family: system-ui, sans-serif;
+}
+
+.card {
+  background: #111;
+  border: 1px solid #222;
+  border-radius: 12px;
+  padding: 40px 48px;
+  text-align: center;
+  max-width: 420px;
+}
+
+h1 {
+  color: #e8ff47;
+  font-size: 1.8rem;
+  margin-bottom: 12px;
+}
+
+p {
+  color: #888;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+button {
+  background: #e8ff47;
+  color: #000;
+  border: none;
+  padding: 10px 28px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.1s;
+}
+
+button:hover { opacity: 0.85; transform: scale(1.03); }`,
+    js: `function greet() {
+  const btn = document.querySelector('button');
+  const msgs = ['Nice!', 'You got it!', '🔥', 'Keep going!', '✨'];
+  btn.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+  setTimeout(() => btn.textContent = 'Click me', 1000);
+}`
+  };
+
+  const editors = {
+    html: document.getElementById('ed-html'),
+    css:  document.getElementById('ed-css'),
+    js:   document.getElementById('ed-js'),
+  };
+
+  const preview   = document.getElementById('preview');
+  const statLang  = document.getElementById('stat-lang');
+  const statLines = document.getElementById('stat-lines');
+  const statChars = document.getElementById('stat-chars');
+
+  let currentLang = 'html';
+  let autoRunTimer = null;
+
+  // ── Init ──
+  function load() {
+    for (const lang of ['html','css','js']) {
+      editors[lang].value = localStorage.getItem(`pg_${lang}`) ?? DEFAULTS[lang];
+    }
+    updateStats();
+    run();
+  }
+
+  // ── Tab switching ──
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.editor-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      currentLang = tab.dataset.lang;
+      document.getElementById(`pane-${currentLang}`).classList.add('active');
+      statLang.textContent = currentLang.toUpperCase();
+      updateStats();
+      editors[currentLang].focus();
+    });
+  });
+
+  // ── Run ──
+  function run() {
+    const html = editors.html.value;
+    const css  = editors.css.value;
+    const js   = editors.js.value;
+
+    const doc = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>${css}</style>
+</head>
+<body>
+${html}
+<script>
+try { ${js} } catch(e) { console.error(e); }
+<\/script>
+</body>
+</html>`;
+
+    preview.srcdoc = doc;
+
+    // persist
+    localStorage.setItem('pg_html', html);
+    localStorage.setItem('pg_css',  css);
+    localStorage.setItem('pg_js',   js);
+  }
+
+  // ── Auto-run on typing ──
+  Object.values(editors).forEach(ed => {
+    ed.addEventListener('input', () => {
+      updateStats();
+      clearTimeout(autoRunTimer);
+      autoRunTimer = setTimeout(run, 600);
+    });
+
+    // Tab key support
+    ed.addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = ed.selectionStart, end = ed.selectionEnd;
+        ed.value = ed.value.substring(0, s) + '  ' + ed.value.substring(end);
+        ed.selectionStart = ed.selectionEnd = s + 2;
+      }
+    });
+  });
+
+  // ── Buttons ──
+  document.getElementById('btn-run').addEventListener('click', run);
+
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    editors[currentLang].value = '';
+    updateStats();
+    run();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (confirm('Reset all editors to default?')) {
+      for (const lang of ['html','css','js']) {
+        editors[lang].value = DEFAULTS[lang];
+        localStorage.removeItem(`pg_${lang}`);
+      }
+      updateStats();
+      run();
+    }
+  });
+
+  // ── Stats ──
+  function updateStats() {
+    const val = editors[currentLang].value;
+    const lines = val.split('\n').length;
+    statLines.textContent = `${lines} line${lines !== 1 ? 's' : ''}`;
+    statChars.textContent = `${val.length} chars`;
+  }
+
+  load();
+</script>
+</body>
+</html>
