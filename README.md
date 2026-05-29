@@ -23,4 +23,4 @@ Vanilla HTML, CSS, JavaScript
 Sandboxed iframe preview
 localStorage for persistence
 Google Fonts — Space Mono + Syne
-Made by @mfbololadeyy
+Made by @bigvishh
